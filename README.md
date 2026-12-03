@@ -30,24 +30,36 @@ flowchart LR
 
 ## Results
 
-Trained for 15 epochs on 1,600 images and evaluated on a held-out 400 (random 80/20 split), batch size 20, on a Colab T4.
+Trained for 15 epochs on 1,600 images and evaluated on a held-out 400 (seeded 80/20 split), batch size 20, on a free Colab T4.
 
-<p align="center"><img src="assets/training_loss.png" width="680" alt="Train and test loss over 15 epochs"></p>
+<p align="center"><img src="assets/training_curves.png" width="900" alt="Train and test loss and classification accuracy over 15 epochs"></p>
 
-| | Epoch 1 | Epoch 15 | Change |
-|---|---:|---:|---:|
-| Train loss | 23.14 | **7.58** | −67% |
-| Test loss  | 23.99 | **7.94** | −67% |
+| | Epoch 1 | Epoch 15 |
+|---|---:|---:|
+| Train loss | 23.21 | **7.58** |
+| Test loss | 24.63 | **8.00** |
+| Train class accuracy | 9.3% | **71.0%** |
+| Test class accuracy | 8.6% | **71.9%** |
 
-- Loss fell steadily once the 5-epoch warm-up ended and train and test loss stayed within about 0.4 of each other, so there is no sign of overfitting at this scale.
-- The curve flattens after about epoch 11, which suggests the very low learning rate (2.5e-5), needed to keep a from-scratch 270M-parameter model stable on 1,600 images, limits further progress.
-- This is far from the paper's 63.4 mAP on PASCAL VOC, which relied on ImageNet pretraining, 135 epochs, and data augmentation. The goal here was a faithful, working implementation of the method rather than competitive accuracy.
+*Class accuracy = share of ground-truth object cells where the predicted class is correct.*
+
+- Loss fell by about two-thirds and accuracy rose from roughly chance level (10 classes) to about 72% once the learning-rate warm-up ended. Train and test curves track each other closely, so there is no sign of overfitting at this scale.
+- **Read the accuracy with care.** Most objects in this subset are people, and test accuracy sat at exactly 71.94% for the last three epochs. That pattern is consistent with the model having learned to predict "person" for most object cells, so per-class accuracy and a majority-class baseline are the next things to measure.
+- Both curves flatten after about epoch 11, which suggests the very low learning rate (2.5e-5), needed to keep a from-scratch 270M-parameter model stable on 1,600 images, limits further progress.
+
+### Example detection
+
+<p align="center"><img src="assets/detection_example.png" width="440" alt="Predicted person boxes in red over the ground-truth box in green on a held-out image"></p>
+
+The first image of a shuffled test batch. The red boxes are the model's top predictions after non-max suppression and the dashed green box is the ground truth. The boxes land on the person, but confidence is still low (best class-specific score 0.095, below the 0.2 display threshold, so the demo falls back to the top 3 boxes).
+
+For context, the paper reports 63.4 mAP on PASCAL VOC using ImageNet pretraining, 135 epochs, and data augmentation. The goal here was a faithful, working implementation of the method rather than competitive accuracy.
 
 ## Repository contents
 
 | Path | Description |
 |---|---|
-| `yolov1_from_scratch_coco.ipynb` | End-to-end notebook: data download, target encoding, model, loss, training, and a demo cell that draws predicted boxes. Outputs from the original run are kept. |
+| `yolov1_from_scratch_coco.ipynb` | End-to-end notebook: data download, target encoding, model, loss, training, and a demo cell that draws predicted boxes (with confidence filtering and NMS) against the ground truth. |
 | `assets/` | Figures used in this README. |
 | `requirements.txt` | Packages for running locally (Colab already has most of them). |
 
@@ -64,19 +76,20 @@ pip install -r requirements.txt
 jupyter notebook yolov1_from_scratch_coco.ipynb
 ```
 
-The data path is set to `/content/data/coco` (Colab). Change `DATA_DIR` in the dataset cell to run somewhere else. Note that `turn_checkpoints_on = True` in the first cell saves a ~2 GB checkpoint every 5 epochs, so set it to `False` if disk space is limited.
+The data path is set to `/content/data/coco` (Colab). Change `DATA_DIR` in the dataset cell to run somewhere else. Set `turn_checkpoints_on = True` in the first cell to save a checkpoint every 5 epochs (about 2 GB each).
 
 ## Known issues and limitations
 
-- **The accuracy metric is mis-indexed.** The model output is laid out as `[box1 (5), box2 (5), class scores (10)]`, but the train/validate accuracy reads class scores from `[..., :C]` (the box slots) and the object mask from `labels[..., C]` (the first class slot). The printed per-epoch accuracy, which is near 0, is therefore not a real classification accuracy and is not reported above. The demo cell has the same slot swap and also draws box centres as top-left corners, so its overlay does not show the model's real detections.
-- No mAP or non-max suppression yet; evaluation is loss only.
+- **Fixed after submission:** the original accuracy metric read class scores from the box slots of the `[box1 (5), box2 (5), classes (10)]` output and used a class slot as the object mask, so it reported about 0% regardless of the model. The demo cell had the same slot swap and drew box centres as corners. Both are fixed: accuracy is now the share of ground-truth object cells whose predicted class is correct, and the demo scores boxes by confidence × class score, applies non-max suppression, and overlays the ground truth.
+- No mAP yet; evaluation is loss plus per-cell classification accuracy, without a per-class breakdown.
+- Detection confidence is still low after 15 epochs, so few boxes pass a standard score threshold.
 - No ImageNet pretraining or data augmentation, and the dropout layer from the paper is commented out.
-- Only COCO val2017 is used (split 80/20), with an unseeded random split, so re-runs will differ slightly.
+- Only COCO val2017 is used, split 80/20 with a fixed seed (42). GPU training is still not bit-for-bit deterministic.
 - COCO is used instead of PASCAL VOC because the VOC download mirror was unavailable during the project.
 
 ## Next steps
 
-- Fix the accuracy and demo-cell indexing, then add confidence thresholding and non-max suppression.
+- Add per-class accuracy and a majority-class baseline.
 - Report mAP@0.5 with `pycocotools`.
 - Train on COCO train2017 with a pretrained backbone and the paper's augmentation.
 
