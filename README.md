@@ -1,6 +1,6 @@
 # YOLOv1 from Scratch in PyTorch
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/madeleinekirk/yolov1-from-scratch/blob/main/yolov1_from_scratch_coco.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/madeleinekirk/YOLOv1-object-detection-from-scratch/blob/main/yolov1_from_scratch_coco.ipynb)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.6%2B-ee4c2c)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
@@ -58,8 +58,8 @@ Trained for 15 epochs on 1,600 images and evaluated on a held-out 400 (random 80
 **Locally (CUDA GPU recommended):**
 
 ```bash
-git clone https://github.com/madeleinekirk/yolov1-from-scratch.git
-cd yolov1-from-scratch
+git clone https://github.com/madeleinekirk/YOLOv1-object-detection-from-scratch.git
+cd YOLOv1-object-detection-from-scratch
 pip install -r requirements.txt
 jupyter notebook yolov1_from_scratch_coco.ipynb
 ```
