@@ -1,0 +1,25 @@
+# Local backup of original course files (report, slides, video, raw exports)
+_original_backup/
+
+# Data (downloaded by the notebook)
+data/
+*.zip
+
+# Model weights and checkpoints (~1-2 GB each)
+*.pt
+*.pth
+checkpoints*/
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
